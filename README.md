@@ -6,22 +6,17 @@ Google Forms → Google Sheets.
 
 ## Como funciona
 
-1. As pessoas respondem um **Google Forms**, que grava cada resposta em uma
-   aba de respostas brutas da planilha.
-2. Você cria (uma única vez, na própria planilha) uma aba chamada **`Placar`**
-   com uma fórmula `COUNTIF` que consolida o total de votos por opção, por
-   exemplo:
-
-   | A (opção)    | B (votos)                                             |
-   | ------------ | ------------------------------------------------------ |
-   | Opção A      | `=COUNTIF('Respostas ao formulário 1'!B:B; A2)`         |
-   | Opção B      | `=COUNTIF('Respostas ao formulário 1'!B:B; A3)`         |
-
-3. O backend (`GET /api/placar`) lê o intervalo `Placar!A2:B20` (configurável)
-   dessa aba via a API do Google Sheets, calcula total e percentuais, e
-   devolve JSON.
-4. O frontend busca esse endpoint a cada poucos segundos e anima o placar em
-   tempo real — pensado para rodar em tela cheia num telão.
+1. As pessoas respondem um **Google Forms**, que grava cada resposta na aba
+   `'Respostas ao formulário 1'` (coluna A com data/hora e colunas B, C, D e E
+   com os valores fixos escolhidos em cada pergunta).
+2. A linha 1 (`B1:E1`) fornece o título de cada pergunta e as linhas
+   seguintes (`B2:E`) armazenam os votos individuais.
+3. O backend (`GET /api/placar`) lê o intervalo `'Respostas ao formulário 1'!B1:E`
+   (configurável via `GOOGLE_SHEET_RANGE`) pela API do Google Sheets, agrupa
+   e conta as respostas por coluna, calcula os percentuais e devolve o **Top 3**
+   mais votado de cada pergunta em JSON.
+4. O frontend busca esse endpoint a cada poucos segundos e atualiza os rankings
+   em tempo real — pensado para rodar em tela cheia num telão.
 
 ## 1. Configurar a Service Account do Google
 
@@ -51,7 +46,7 @@ cp .env.example .env.local
 GOOGLE_SHEET_ID=1AbCDeFGhIJKlmnOPQRstuVWXyz...
 GOOGLE_CLIENT_EMAIL=minha-conta@meu-projeto.iam.gserviceaccount.com
 GOOGLE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\nMIIEvQ...\n-----END PRIVATE KEY-----\n"
-GOOGLE_SHEET_RANGE=Placar!A2:B20
+GOOGLE_SHEET_RANGE='Respostas ao formulário 1'!B1:E
 NEXT_PUBLIC_REFRESH_INTERVAL_MS=5000
 ```
 
@@ -101,11 +96,20 @@ Resposta de sucesso (200):
 
 ```json
 {
-  "totalVotos": 245,
+  "totalRespostas": 245,
+  "totalVotos": 980,
   "atualizadoEm": "2026-12-12T20:23:00.000Z",
-  "opcoes": [
-    { "nome": "Opção A", "votos": 130, "percentual": 53.1 },
-    { "nome": "Opção B", "votos": 115, "percentual": 46.9 }
+  "perguntas": [
+    {
+      "coluna": "B",
+      "titulo": "Pergunta 1",
+      "totalVotos": 245,
+      "top3": [
+        { "nome": "Opção A", "votos": 130, "percentual": 53.1 },
+        { "nome": "Opção B", "votos": 85, "percentual": 34.7 },
+        { "nome": "Opção C", "votos": 30, "percentual": 12.2 }
+      ]
+    }
   ]
 }
 ```
@@ -140,8 +144,7 @@ lib/
 ## Personalização
 
 - **Intervalo de atualização:** variável `NEXT_PUBLIC_REFRESH_INTERVAL_MS`.
-- **Aba/intervalo lido:** variável `GOOGLE_SHEET_RANGE` (ex.: `Placar!A2:B30`
-  se tiver mais opções).
-- **Cores das barras:** array `CORES` em `components/PlacarDashboard.tsx`.
+- **Aba/intervalo lido:** variável `GOOGLE_SHEET_RANGE` (padrão: `'Respostas ao formulário 1'!B1:E`).
+- **Cores dos cards e pódio:** constantes `TEMAS_PERGUNTA` e `CORES_PODIO` em `components/PlacarDashboard.tsx`.
 - **Textos/idioma:** todos os textos estão em português diretamente nos
   componentes, fáceis de editar.

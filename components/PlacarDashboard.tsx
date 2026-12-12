@@ -3,17 +3,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PlacarResponse } from "@/lib/google-sheets";
 
-const CORES = [
-  { from: "#6366f1", to: "#818cf8" }, // indigo
-  { from: "#22d3ee", to: "#67e8f9" }, // cyan
-  { from: "#f472b6", to: "#f9a8d4" }, // pink
-  { from: "#fbbf24", to: "#fcd34d" }, // amber
-  { from: "#34d399", to: "#6ee7b7" }, // emerald
-  { from: "#fb7185", to: "#fda4af" }, // rose
-  { from: "#a78bfa", to: "#c4b5fd" }, // violet
-  { from: "#38bdf8", to: "#7dd3fc" }, // sky
-  { from: "#f97316", to: "#fb923c" }, // orange
-  { from: "#2dd4bf", to: "#5eead4" }, // teal
+const TEMAS_PERGUNTA = [
+  { badge: "bg-indigo-500/15 text-indigo-300 border-indigo-400/30", glow: "#6366f1" },
+  { badge: "bg-cyan-500/15 text-cyan-300 border-cyan-400/30", glow: "#22d3ee" },
+  { badge: "bg-pink-500/15 text-pink-300 border-pink-400/30", glow: "#f472b6" },
+  { badge: "bg-emerald-500/15 text-emerald-300 border-emerald-400/30", glow: "#34d399" },
+];
+
+const CORES_PODIO = [
+  { from: "#f59e0b", to: "#fbbf24" }, // 1º Ouro
+  { from: "#0ea5e9", to: "#38bdf8" }, // 2º Prata/Ciano
+  { from: "#f97316", to: "#fb923c" }, // 3º Bronze
 ];
 
 const MEDALHAS = ["🥇", "🥈", "🥉"];
@@ -76,18 +76,22 @@ export default function PlacarDashboard() {
     };
   }, [buscar]);
 
-  const opcoes = dados?.opcoes ?? [];
-  const maiorVotos = opcoes.length > 0 ? opcoes[0].votos : 0;
+  const perguntas = dados?.perguntas ?? [];
 
   return (
-    <div className="min-h-screen w-full flex flex-col px-10 py-8 lg:px-16 lg:py-10">
+    <div className="min-h-screen w-full flex flex-col px-6 py-6 lg:px-14 lg:py-8">
       {/* Cabeçalho */}
-      <header className="flex items-center justify-between mb-10 fade-in">
+      <header className="flex items-center justify-between mb-6 lg:mb-8 fade-in">
         <div className="flex items-center gap-4">
           <div className="h-3 w-3 rounded-full bg-emerald-400 shadow-[0_0_12px_4px_rgba(52,211,153,0.6)] animate-pulseGlow" />
-          <h1 className="text-3xl lg:text-5xl font-extrabold tracking-tight bg-gradient-to-r from-white to-white/60 bg-clip-text text-transparent">
-            Votação ao Vivo
-          </h1>
+          <div>
+            <h1 className="text-3xl lg:text-5xl font-extrabold tracking-tight bg-gradient-to-r from-white to-white/60 bg-clip-text text-transparent">
+              Votação ao Vivo
+            </h1>
+            <p className="text-xs lg:text-sm uppercase tracking-widest text-white/40 mt-1">
+              Top 3 mais votados por pergunta
+            </p>
+          </div>
         </div>
         <div className="text-right">
           <div className="text-xs lg:text-sm uppercase tracking-widest text-white/40">
@@ -97,7 +101,7 @@ export default function PlacarDashboard() {
                   day: "2-digit",
                   month: "long",
                 })
-              : " "}
+              : " "}
           </div>
           <div className="text-2xl lg:text-4xl font-mono font-bold text-white/90 tabular-nums">
             {relogio ? relogio.toLocaleTimeString("pt-BR") : "--:--:--"}
@@ -105,8 +109,8 @@ export default function PlacarDashboard() {
         </div>
       </header>
 
-      {/* Status / total de votos */}
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-10 fade-in">
+      {/* Status / totais */}
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-6 lg:mb-8 fade-in">
         <div className="flex items-center gap-3">
           <span
             className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-medium border ${
@@ -129,110 +133,174 @@ export default function PlacarDashboard() {
           )}
         </div>
 
-        <div className="rounded-2xl bg-panel/80 border border-white/5 px-6 py-3 flex items-center gap-3">
-          <span className="text-white/50 text-sm lg:text-base uppercase tracking-wide">
-            Total de votos
-          </span>
-          <span className="text-3xl lg:text-5xl font-extrabold text-accent2 tabular-nums">
-            {dados ? dados.totalVotos.toLocaleString("pt-BR") : "—"}
-          </span>
+        <div className="flex items-center gap-4">
+          <div className="rounded-2xl bg-panel/80 border border-white/5 px-5 py-2.5 flex items-center gap-3">
+            <span className="text-white/50 text-xs lg:text-sm uppercase tracking-wide">
+              Respostas
+            </span>
+            <span className="text-2xl lg:text-4xl font-extrabold text-accent2 tabular-nums">
+              {dados ? dados.totalRespostas.toLocaleString("pt-BR") : "—"}
+            </span>
+          </div>
+          <div className="rounded-2xl bg-panel/80 border border-white/5 px-5 py-2.5 flex items-center gap-3">
+            <span className="text-white/50 text-xs lg:text-sm uppercase tracking-wide">
+              Total de votos
+            </span>
+            <span className="text-2xl lg:text-4xl font-extrabold text-white/90 tabular-nums">
+              {dados ? dados.totalVotos.toLocaleString("pt-BR") : "—"}
+            </span>
+          </div>
         </div>
       </div>
 
       {erro && (
-        <div className="mb-8 rounded-xl border border-red-400/30 bg-red-400/10 px-5 py-3 text-red-200 text-sm fade-in">
+        <div className="mb-6 rounded-xl border border-red-400/30 bg-red-400/10 px-5 py-3 text-red-200 text-sm fade-in">
           Não foi possível atualizar os dados agora ({erro}). Mostrando o último
           resultado conhecido.
         </div>
       )}
 
-      {/* Lista de opções */}
-      <main className="flex-1 flex flex-col gap-5 lg:gap-6">
+      {/* Grade de rankings por pergunta */}
+      <main className="flex-1 grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-7">
         {carregandoInicial &&
-          Array.from({ length: 5 }).map((_, i) => (
+          Array.from({ length: 4 }).map((_, i) => (
             <div
               key={i}
-              className="h-20 lg:h-24 rounded-2xl shimmer-bg border border-white/5"
-            />
+              className="rounded-2xl bg-panel/60 border border-white/5 p-6 flex flex-col gap-4"
+            >
+              <div className="h-7 w-2/3 rounded-lg shimmer-bg" />
+              <div className="h-16 rounded-xl shimmer-bg" />
+              <div className="h-16 rounded-xl shimmer-bg" />
+              <div className="h-16 rounded-xl shimmer-bg" />
+            </div>
           ))}
 
-        {!carregandoInicial && opcoes.length === 0 && (
-          <div className="flex-1 flex items-center justify-center text-white/40 text-xl">
-            Nenhum voto registrado ainda. Aguardando respostas...
+        {!carregandoInicial && perguntas.length === 0 && (
+          <div className="col-span-full flex-1 flex items-center justify-center text-white/40 text-xl py-16">
+            Nenhuma pergunta encontrada na planilha.
           </div>
         )}
 
-        {opcoes.map((opcao, idx) => {
-          const cor = CORES[idx % CORES.length];
-          const largura =
-            maiorVotos > 0 ? Math.max(4, (opcao.votos / maiorVotos) * 100) : 0;
+        {perguntas.map((pergunta, pIdx) => {
+          const tema = TEMAS_PERGUNTA[pIdx % TEMAS_PERGUNTA.length];
+          const maiorVotos =
+            pergunta.top3.length > 0 ? pergunta.top3[0].votos : 0;
 
           return (
-            <div
-              key={opcao.nome}
-              className="relative rounded-2xl bg-panel/70 border border-white/5 overflow-hidden fade-in"
-              style={{ animationDelay: `${idx * 60}ms` }}
+            <section
+              key={`${pergunta.coluna}-${pIdx}`}
+              className="relative rounded-2xl bg-panel/80 border border-white/10 p-6 lg:p-7 flex flex-col gap-5 overflow-hidden fade-in"
+              style={{ animationDelay: `${pIdx * 80}ms` }}
             >
-              {/* barra de fundo animada */}
+              {/* Detalhe sutil no topo do card */}
               <div
-                className="bar-fill absolute inset-y-0 left-0 opacity-20"
+                className="absolute inset-x-0 top-0 h-1 opacity-80"
                 style={{
-                  width: `${largura}%`,
-                  background: `linear-gradient(90deg, ${cor.from}, ${cor.to})`,
-                }}
-              />
-              <div
-                className="bar-fill absolute inset-y-0 left-0 h-full"
-                style={{
-                  width: `${largura}%`,
-                  background: `linear-gradient(90deg, ${cor.from}22, ${cor.to}55)`,
-                  borderRight: `3px solid ${cor.to}`,
+                  background: `linear-gradient(90deg, ${tema.glow}, transparent)`,
                 }}
               />
 
-              <div className="relative z-10 flex items-center justify-between gap-6 px-6 py-5 lg:px-8 lg:py-6">
-                <div className="flex items-center gap-4 lg:gap-6 min-w-0">
-                  <div className="w-12 lg:w-14 flex-shrink-0 text-center">
-                    {idx < 3 ? (
-                      <span className="text-3xl lg:text-4xl">
-                        {MEDALHAS[idx]}
-                      </span>
-                    ) : (
-                      <span className="text-xl lg:text-2xl font-bold text-white/30">
-                        {idx + 1}º
-                      </span>
-                    )}
-                  </div>
-                  <span className="text-xl lg:text-3xl font-bold truncate">
-                    {opcao.nome}
-                  </span>
-                </div>
-
-                <div className="flex items-baseline gap-4 lg:gap-6 flex-shrink-0">
-                  <span className="text-lg lg:text-2xl font-semibold text-white/50 tabular-nums">
-                    {opcao.votos.toLocaleString("pt-BR")}{" "}
-                    <span className="text-sm lg:text-base font-normal">
-                      {opcao.votos === 1 ? "voto" : "votos"}
-                    </span>
-                  </span>
+              {/* Cabeçalho da pergunta */}
+              <div className="flex flex-col gap-2.5">
+                <div className="flex items-center justify-between gap-3">
                   <span
-                    className="text-3xl lg:text-5xl font-extrabold tabular-nums"
-                    style={{ color: cor.to }}
+                    className={`inline-flex items-center rounded-full border px-3 py-0.5 text-xs font-semibold uppercase tracking-wider ${tema.badge}`}
                   >
-                    {opcao.percentual.toLocaleString("pt-BR", {
-                      minimumFractionDigits: 1,
-                      maximumFractionDigits: 1,
-                    })}
-                    %
+                    Pergunta {pIdx + 1} · Top 3
+                  </span>
+                  <span className="text-xs lg:text-sm font-medium text-white/45 tabular-nums">
+                    {pergunta.totalVotos.toLocaleString("pt-BR")}{" "}
+                    {pergunta.totalVotos === 1 ? "voto" : "votos"}
                   </span>
                 </div>
+                <h2
+                  className="text-xl lg:text-2xl font-bold text-white leading-snug line-clamp-2"
+                  title={pergunta.titulo}
+                >
+                  {pergunta.titulo}
+                </h2>
               </div>
-            </div>
+
+              {/* Lista dos 3 mais votados */}
+              <div className="flex-1 flex flex-col justify-center gap-3">
+                {pergunta.top3.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-white/10 py-10 text-center text-white/35 text-sm lg:text-base">
+                    Nenhum voto registrado ainda para esta pergunta.
+                  </div>
+                ) : (
+                  pergunta.top3.map((opcao, idx) => {
+                    const cor = CORES_PODIO[idx % CORES_PODIO.length];
+                    const largura =
+                      maiorVotos > 0
+                        ? Math.max(6, (opcao.votos / maiorVotos) * 100)
+                        : 0;
+
+                    return (
+                      <div
+                        key={opcao.nome}
+                        className={`relative rounded-xl bg-white/[0.03] border overflow-hidden ${
+                          idx === 0 ? "border-amber-400/25" : "border-white/5"
+                        }`}
+                      >
+                        <div
+                          className="bar-fill absolute inset-y-0 left-0 opacity-20"
+                          style={{
+                            width: `${largura}%`,
+                            background: `linear-gradient(90deg, ${cor.from}, ${cor.to})`,
+                          }}
+                        />
+                        <div
+                          className="bar-fill absolute inset-y-0 left-0 h-full"
+                          style={{
+                            width: `${largura}%`,
+                            background: `linear-gradient(90deg, ${cor.from}22, ${cor.to}55)`,
+                            borderRight: `3px solid ${cor.to}`,
+                          }}
+                        />
+
+                        <div className="relative z-10 flex items-center justify-between gap-4 px-4 py-3.5 lg:px-5 lg:py-4">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <span className="text-2xl lg:text-3xl flex-shrink-0">
+                              {MEDALHAS[idx] ?? `${idx + 1}º`}
+                            </span>
+                            <span
+                              className="text-base lg:text-xl font-bold truncate"
+                              title={opcao.nome}
+                            >
+                              {opcao.nome}
+                            </span>
+                          </div>
+
+                          <div className="flex items-baseline gap-3 flex-shrink-0">
+                            <span className="text-sm lg:text-base font-semibold text-white/60 tabular-nums">
+                              {opcao.votos.toLocaleString("pt-BR")}{" "}
+                              <span className="text-xs lg:text-sm font-normal text-white/45">
+                                {opcao.votos === 1 ? "voto" : "votos"}
+                              </span>
+                            </span>
+                            <span
+                              className="text-xl lg:text-2xl font-extrabold tabular-nums min-w-[4.2rem] text-right"
+                              style={{ color: cor.to }}
+                            >
+                              {opcao.percentual.toLocaleString("pt-BR", {
+                                minimumFractionDigits: 1,
+                                maximumFractionDigits: 1,
+                              })}
+                              %
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </section>
           );
         })}
       </main>
 
-      <footer className="mt-10 text-center text-white/20 text-xs lg:text-sm fade-in">
+      <footer className="mt-8 text-center text-white/25 text-xs lg:text-sm fade-in">
         Dados sincronizados automaticamente com o Google Sheets a cada{" "}
         {Math.round(REFRESH_MS / 1000)}s
       </footer>
